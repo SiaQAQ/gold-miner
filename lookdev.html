@@ -6,9 +6,9 @@
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b2028'/%3E%3Cpolygon points='16,4 27,13 23,27 9,27 5,13' fill='%23ffae52'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b2028'/%3E%3Cpolygon points='16,4 27,13 23,27 9,27 5,13' fill='%23c8932e'/%3E%3C/svg%3E"
     />
-    <title>Gold Miner VR — Look-Dev Studio (Phase 0 Scaffold)</title>
+    <title>Gold Miner VR — Phase 1A BG3 Look-Dev Studio</title>
     <style>
       *,
       *::before,
@@ -26,6 +26,7 @@
         background: #1b2028;
         color: #e6dfd5;
         font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        user-select: none;
       }
 
       #lookdev-app {
@@ -40,73 +41,249 @@
         height: 100%;
       }
 
-      .hud {
+      .panel {
         position: fixed;
-        top: 16px;
-        left: 16px;
         z-index: 10;
-        max-width: 360px;
-        padding: 14px 16px;
-        border: 1px solid rgba(255, 174, 82, 0.28);
+        border: 1px solid rgba(200, 147, 46, 0.28);
         border-radius: 10px;
-        background: rgba(18, 22, 29, 0.84);
+        background: rgba(16, 20, 26, 0.76);
         backdrop-filter: blur(8px);
-        font-size: 13px;
-        line-height: 1.5;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
       }
 
-      .hud h1 {
-        margin: 0 0 6px;
-        font-size: 15px;
-        letter-spacing: 0.04em;
+      .controls-hud {
+        top: 12px;
+        left: 12px;
+        width: 288px;
+        padding: 10px 12px;
+        font-size: 11.5px;
+        line-height: 1.4;
+      }
+
+      .controls-hud.collapsed .hud-body {
+        display: none;
+      }
+
+      .controls-hud.collapsed {
+        width: auto;
+      }
+
+      .hud-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .hud-header h1 {
+        margin: 0;
+        font-size: 12.5px;
+        letter-spacing: 0.05em;
         color: #ffae52;
+        font-weight: 700;
       }
 
-      .hud p {
-        margin: 0 0 10px;
-        color: #b4becb;
-        font-size: 12px;
+      .hud-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
       }
 
-      .hud .status {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 12px;
-        color: #f0ebe3;
-        padding: 6px 8px;
-        border-radius: 6px;
-        background: rgba(255, 255, 255, 0.05);
-      }
-
-      .hud .links {
-        margin-top: 10px;
-        padding-top: 8px;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-      }
-
-      .hud a {
-        color: #ffae52;
+      .hud-header a {
+        color: #9bb2ca;
         text-decoration: none;
+        font-size: 11px;
+      }
+
+      .hud-header a:hover {
+        color: #ffae52;
+        text-decoration: underline;
+      }
+
+      button.mini-btn {
+        appearance: none;
+        border: 1px solid rgba(154, 174, 198, 0.25);
+        border-radius: 5px;
+        background: rgba(34, 41, 52, 0.72);
+        color: #b8c4d2;
+        font-size: 10px;
+        padding: 2px 6px;
+        cursor: pointer;
+      }
+
+      button.mini-btn:hover {
+        border-color: rgba(255, 174, 82, 0.55);
+        color: #ffd599;
+      }
+
+      .hud-subtitle {
+        margin: 5px 0 8px;
+        color: #9aa6b5;
+        font-size: 10.5px;
+      }
+
+      .section-label {
+        margin: 7px 0 4px;
+        font-size: 9.5px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #8c98a8;
+      }
+
+      .btn-row {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+
+      button.ctrl-btn {
+        flex: 1 1 auto;
+        appearance: none;
+        border: 1px solid rgba(154, 174, 198, 0.24);
+        border-radius: 6px;
+        background: rgba(34, 41, 52, 0.78);
+        color: #e2dcd2;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 5px 7px;
+        cursor: pointer;
+        transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      }
+
+      button.ctrl-btn:hover {
+        background: rgba(54, 64, 78, 0.88);
+        border-color: rgba(255, 174, 82, 0.5);
+      }
+
+      button.ctrl-btn.active {
+        background: rgba(200, 147, 46, 0.24);
+        border-color: #ffae52;
+        color: #ffd599;
+      }
+
+      button.ctrl-btn.vr-btn {
+        width: 100%;
+        margin-top: 7px;
+        background: rgba(158, 123, 58, 0.22);
+        border-color: rgba(255, 174, 82, 0.52);
+        color: #ffdca6;
+      }
+
+      button.ctrl-btn.vr-btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .hint-bar {
+        margin-top: 7px;
+        padding-top: 5px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        color: #8f9cad;
+        font-size: 10px;
+      }
+
+      .telemetry-hud {
+        right: 12px;
+        bottom: 12px;
+        padding: 7px 10px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        line-height: 1.45;
+        min-width: 170px;
+      }
+
+      .telemetry-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .telemetry-label {
+        color: #8c98a8;
+      }
+
+      .telemetry-val {
+        color: #ece5d8;
         font-weight: 600;
       }
 
-      .hud a:hover {
-        text-decoration: underline;
+      .telemetry-val.ok {
+        color: #86d49b;
+      }
+
+      .telemetry-val.warn {
+        color: #ffae52;
+      }
+
+      .telemetry-val.over {
+        color: #f06e64;
       }
     </style>
   </head>
   <body>
     <div id="lookdev-app"></div>
-    <aside class="hud" aria-label="Look-Dev Status">
-      <h1>LOOK-DEV STUDIO · PHASE 0</h1>
-      <p>
-        Dedicated standalone harness for Phase 1A / 2A painterly PBR assets (BG3 Underdark /
-        Grymforge target).
-      </p>
-      <div class="status" id="lookdev-status">Initializing studio stage…</div>
-      <div class="links">
-        <a href="./index.html">← Back to Main Entry</a>
+
+    <aside class="panel controls-hud" id="controls-hud" aria-label="Look-Dev Controls">
+      <div class="hud-header">
+        <h1>LOOK-DEV · BG3 UNDERDARK</h1>
+        <div class="hud-actions">
+          <button type="button" class="mini-btn" id="btn-toggle-hud">Hide (H)</button>
+          <a href="./index.html">Main →</a>
+        </div>
+      </div>
+      <div class="hud-body">
+        <p class="hud-subtitle" id="lookdev-status">
+          Initializing procedural painterly PBR studio…
+        </p>
+
+        <div class="section-label">Camera Presets (Keys 1 / 2 / 3)</div>
+        <div class="btn-row">
+          <button type="button" class="ctrl-btn active" id="btn-cam-eye" data-cam="eye">
+            1 · Eye (1.6m)
+          </button>
+          <button type="button" class="ctrl-btn" id="btn-cam-macro" data-cam="macro">
+            2 · Macro
+          </button>
+          <button type="button" class="ctrl-btn" id="btn-cam-orbit" data-cam="orbit">
+            3 · Orbit
+          </button>
+        </div>
+
+        <div class="section-label">Interactive Tests</div>
+        <div class="btn-row">
+          <button type="button" class="ctrl-btn" id="btn-claw">Claw: Open (C)</button>
+          <button type="button" class="ctrl-btn" id="btn-mr">MR Mode: Off (M)</button>
+        </div>
+        <div class="btn-row" style="margin-top: 5px">
+          <button type="button" class="ctrl-btn" id="btn-lantern-mode">Lantern: Mouse (L)</button>
+          <button type="button" class="ctrl-btn" id="btn-bell">Ring Bell (B)</button>
+        </div>
+
+        <button type="button" class="ctrl-btn vr-btn" id="btn-enter-vr" disabled>
+          Checking WebXR (Quest 3S)…
+        </button>
+
+        <div class="hint-bar">
+          Move cursor to sweep kerosene lantern across matte shale &amp; bronze-gold veins.
+        </div>
       </div>
     </aside>
+
+    <aside class="panel telemetry-hud" aria-label="Quest 3S Performance Telemetry">
+      <div class="telemetry-row">
+        <span class="telemetry-label">DrawCalls</span>
+        <span class="telemetry-val ok" id="stat-dc">-- / 80</span>
+      </div>
+      <div class="telemetry-row">
+        <span class="telemetry-label">Triangles</span>
+        <span class="telemetry-val ok" id="stat-tris">-- / 100k</span>
+      </div>
+      <div class="telemetry-row">
+        <span class="telemetry-label">FPS</span>
+        <span class="telemetry-val" id="stat-fps">--</span>
+      </div>
+    </aside>
+
     <script type="module" src="/src/lookdev.ts"></script>
   </body>
 </html>
