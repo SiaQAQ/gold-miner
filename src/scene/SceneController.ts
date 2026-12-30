@@ -8,6 +8,7 @@ import {
   SLOPE_RIGHT,
   slopeToWorld,
   slopeToWorldInto,
+  type AssetFactoryStyle,
   type CableRig,
   type GameSnapshot,
   type HookClawRig,
@@ -36,6 +37,7 @@ export interface SceneControllerOptions {
 }
 
 export interface DebugInspectionAPI {
+  getArtStyle: () => AssetFactoryStyle;
   getSnapshot: () => GameSnapshot;
   getDrawCalls: () => number;
   getTriangles: () => number;
@@ -49,7 +51,7 @@ const MAX_RACK_DYNAMITES = 8;
 const MAX_THROWN_MESHES = 8;
 
 /**
- * Main Three.js scene orchestrator for Gold Miner VR (Phase 1B).
+ * Main Three.js scene orchestrator for Gold Miner VR (Phase 1B + Phase 1M PBR switch).
  *
  * Strict architecture rules:
  * - Depends ONLY on `IAssetFactory` via constructor injection (1-line Greybox -> PBR swap).
@@ -66,6 +68,7 @@ export class SceneController {
 
   private readonly container: HTMLElement;
   private readonly factory: IAssetFactory;
+  private readonly isPbrStyle: boolean;
   private readonly onStatusMessage?: (message: string) => void;
 
   // Rigs instantiated exclusively through IAssetFactory
@@ -82,6 +85,14 @@ export class SceneController {
   private readonly oreMeshes = new Map<string, THREE.Object3D>();
   private readonly vfx: VfxPool;
   private readonly mrPreviewGrid: THREE.GridHelper;
+
+  // Mode-calibrated lighting references (prevents Greybox ambient stacking on PBR dark cavern)
+  private readonly ownedLights: THREE.Light[] = [];
+  private pbrHemiLight: THREE.HemisphereLight | null = null;
+  private pbrRimLight: THREE.DirectionalLight | null = null;
+  private pbrGantryBounce: THREE.PointLight | null = null;
+  private pbrLanternWallRake: THREE.PointLight | null = null;
+  private readonly pbrCavernFog: THREE.FogExp2 | null = null;
 
   private readonly vrBgColor = new THREE.Color(0x1b2028);
   private readonly mrDesktopBgColor = new THREE.Color(0x526a7d);
@@ -117,6 +128,7 @@ export class SceneController {
   public constructor(options: SceneControllerOptions) {
     this.container = options.container;
     this.factory = options.factory;
+    this.isPbrStyle = options.factory.style === 'pbr';
     this.engine = options.engine ?? new GameEngine();
     this.onStatusMessage = options.onStatusMessage;
 
@@ -163,25 +175,70 @@ export class SceneController {
       new THREE.Vector3(PIVOT_POS.x, PIVOT_POS.y, PIVOT_POS.z),
     );
 
-    // 3. Base atmospheric cavern lighting (ART_BIBLE: cool slate fill + warm lantern hero)
-    const hemi = new THREE.HemisphereLight(0x9bb2cc, 0x1b2028, 0.9);
-    this.scene.add(hemi);
-
-    const rimDir = new THREE.DirectionalLight(0xc2d5eb, 0.65);
-    rimDir.position.set(2.5, 5.0, 3.0);
-    this.scene.add(rimDir);
-
-    // 4. Assemble world exclusively through IAssetFactory
+    // 3. Assemble mine environment first so PMREM & factory-owned lighting flags are known
     this.envRig = this.factory.createMineEnvironment(this.renderer);
     this.scene.add(this.envRig.root);
     if (this.envRig.root.userData.envMap instanceof THREE.Texture) {
       this.scene.environment = this.envRig.root.userData.envMap;
     }
 
+    // 4. Mode-calibrated atmospheric lighting (never stack bright Greybox ambient onto PBR dark cavern)
+    const factoryHasOwnLights = this.envRig.root.userData.hasCavernLights === true;
+    if (!factoryHasOwnLights) {
+      if (this.isPbrStyle) {
+        // BG3 Underdark/Grymforge dark-cavern chiaroscuro rig (no shadow maps, no washout)
+        this.pbrCavernFog = new THREE.FogExp2(0x161b23, 0.042);
+        this.scene.fog = this.pbrCavernFog;
+
+        this.pbrHemiLight = new THREE.HemisphereLight(0x7d9cc2, 0x181e28, 0.62);
+        this.scene.add(this.pbrHemiLight);
+        this.ownedLights.push(this.pbrHemiLight);
+
+        this.pbrRimLight = new THREE.DirectionalLight(0xa3c2e6, 0.92);
+        this.pbrRimLight.position.set(3.4, 6.0, -1.6);
+        this.pbrRimLight.target.position.set(0, -0.4, -3.5);
+        this.scene.add(this.pbrRimLight);
+        this.scene.add(this.pbrRimLight.target);
+        this.ownedLights.push(this.pbrRimLight);
+
+        this.pbrGantryBounce = new THREE.PointLight(0xe59240, 4.4, 10.5, 1.55);
+        this.pbrGantryBounce.position.set(-2.1, 2.35, -3.6);
+        this.scene.add(this.pbrGantryBounce);
+        this.ownedLights.push(this.pbrGantryBounce);
+
+        const deckFill = new THREE.PointLight(0x96b3d4, 1.35, 5.8, 1.75);
+        deckFill.position.set(0.85, 2.0, 0.55);
+        this.scene.add(deckFill);
+        this.ownedLights.push(deckFill);
+
+        // Warm amber raking bounce on 60° wall synced to player's handheld lantern sweep
+        this.pbrLanternWallRake = new THREE.PointLight(0xffae52, 4.8, 7.8, 1.5);
+        this.scene.add(this.pbrLanternWallRake);
+        this.ownedLights.push(this.pbrLanternWallRake);
+      } else {
+        // Phase 1B Greybox readability lighting
+        const hemi = new THREE.HemisphereLight(0x9bb2cc, 0x1b2028, 0.9);
+        this.scene.add(hemi);
+        this.ownedLights.push(hemi);
+
+        const rimDir = new THREE.DirectionalLight(0xc2d5eb, 0.65);
+        rimDir.position.set(2.5, 5.0, 3.0);
+        this.scene.add(rimDir);
+        this.ownedLights.push(rimDir);
+      }
+    }
+
+    // 5. Assemble remaining world rigs exclusively through IAssetFactory
     this.elevatorCage = this.factory.createElevatorCage();
     this.scene.add(this.elevatorCage);
 
     this.scoreboardRig = this.factory.createScoreboardSign();
+    if (this.scoreboardRig.root.position.lengthSq() < 1e-6) {
+      // Mount local-origin diegetic scoreboard cleanly in upper-left cage bay (unobstructed wall view)
+      this.scoreboardRig.root.position.set(-0.56, 1.43, FRONT_RAIL_Z - 0.22);
+      this.scoreboardRig.root.rotation.set(0.06, 0.40, 0);
+      this.scoreboardRig.root.scale.setScalar(0.46);
+    }
     this.scene.add(this.scoreboardRig.root);
 
     this.hookClawRig = this.factory.createHookClaw();
@@ -206,10 +263,11 @@ export class SceneController {
     }
 
     // Diegetic dynamite rack clipped cleanly along front-right guardrail (zero-text ammo indicator)
+    const railRackY = this.isPbrStyle ? 1.035 : 0.89;
     for (let i = 0; i < MAX_RACK_DYNAMITES; i++) {
       const stick = this.factory.createDynamite();
       stick.scale.setScalar(0.54);
-      stick.position.set(0.24 + i * 0.072, 0.89, FRONT_RAIL_Z + 0.01);
+      stick.position.set(0.24 + i * 0.072, railRackY, FRONT_RAIL_Z + 0.01);
       stick.rotation.set(0.22, 0, -0.06);
       this.railDynamiteMeshes.push(stick);
       this.scene.add(stick);
@@ -227,7 +285,7 @@ export class SceneController {
     this.vfx = new VfxPool();
     this.scene.add(this.vfx.root);
 
-    // 5. Dual Input Controllers & Quest 3S Haptics
+    // 6. Dual Input Controllers & Quest 3S Haptics
     this.desktopInput = new DesktopInputController(this.renderer.domElement, this.camera);
     this.xrManager = new WebXRSessionManager(this.renderer, {
       onModeChange: (evt) => {
@@ -244,10 +302,10 @@ export class SceneController {
     });
     this.unbindHaptics = bindCoreHaptics(this.engine.bus, this.xrManager.haptics);
 
-    // 6. Subscribe to TypedEventBus for explosions & score popups
+    // 7. Subscribe to TypedEventBus for explosions & score popups
     this.bindGameplayEvents();
 
-    // 7. Initial ore sync & window resize
+    // 8. Initial ore sync & window resize
     this.syncOreRegistry(this.engine.getSnapshot());
     window.addEventListener('resize', this.onResize);
   }
@@ -272,6 +330,7 @@ export class SceneController {
 
   public getDebugAPI(): DebugInspectionAPI {
     return {
+      getArtStyle: () => this.factory.style,
       getSnapshot: () => this.engine.getSnapshot(),
       getDrawCalls: () => this.renderer.info.render.calls,
       getTriangles: () => this.renderer.info.render.triangles,
@@ -415,6 +474,7 @@ export class SceneController {
     }
     this.lastTelemetrySyncSec = this.elapsedSec;
     const ds = this.container.dataset;
+    ds.artStyle = this.factory.style;
     ds.level = String(snap.level);
     ds.money = String(snap.money);
     ds.targetMoney = String(snap.targetMoney);
@@ -463,6 +523,19 @@ export class SceneController {
     for (let i = 0; i < snap.ores.length; i++) {
       const ore = snap.ores[i];
       const mesh = this.factory.createOre(ore.type, ore.visualSeed);
+      if (this.isPbrStyle) {
+        // Align PBR ores to 60° wall normal (+Z faces player, -Z host rock embeds cleanly into wall)
+        const seedSpinZ = mesh.rotation.z;
+        const seedSpinY = mesh.rotation.y;
+        mesh.quaternion.copy(this.slopeBasisQuat);
+        if (ore.type === 'tnt' || ore.type === 'mystery_bag') {
+          mesh.rotateY(seedSpinY);
+        } else if (ore.type !== 'mole') {
+          mesh.rotateZ(seedSpinZ);
+        }
+      } else if (ore.type === 'tnt') {
+        mesh.quaternion.copy(this.slopeBasisQuat);
+      }
       this.positionOreMesh(mesh, ore);
       this.oreGroup.add(mesh);
       this.oreMeshes.set(ore.id, mesh);
@@ -470,12 +543,10 @@ export class SceneController {
   }
 
   private positionOreMesh(mesh: THREE.Object3D, ore: OreEntity): void {
-    slopeToWorldInto(ore.u, ore.v, ore.normalOffset, this.tmpPosA);
+    const visualNormalOffset =
+      this.isPbrStyle && ore.type === 'tnt' ? ore.normalOffset + 0.08 : ore.normalOffset;
+    slopeToWorldInto(ore.u, ore.v, visualNormalOffset, this.tmpPosA);
     mesh.position.set(this.tmpPosA.x, this.tmpPosA.y, this.tmpPosA.z);
-    if (ore.type === 'tnt') {
-      // Orient TNT barrel cleanly upright along the 60° wall slope
-      mesh.quaternion.copy(this.slopeBasisQuat);
-    }
   }
 
   private syncOres(snap: GameSnapshot, dt: number): void {
@@ -496,10 +567,16 @@ export class SceneController {
       this.positionOreMesh(mesh, ore);
 
       if (ore.type === 'diamond') {
-        mesh.rotation.y += dt * 1.4;
+        if (this.isPbrStyle) {
+          mesh.rotateY(dt * 1.1);
+        } else {
+          mesh.rotation.y += dt * 1.4;
+        }
       } else if (ore.type === 'mole' && ore.patrolSpeed !== undefined) {
         mesh.quaternion.copy(this.slopeBasisQuat);
-        if (ore.patrolSpeed < 0) {
+        if (this.isPbrStyle) {
+          mesh.rotateY(ore.patrolSpeed >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5);
+        } else if (ore.patrolSpeed < 0) {
           mesh.rotateY(Math.PI);
         }
       }
@@ -516,7 +593,18 @@ export class SceneController {
         ? STAGE_CONSTANTS.CAUGHT_ORE_NORMAL_OFFSET_M
         : STAGE_CONSTANTS.DEFAULT_ORE_NORMAL_OFFSET_M;
 
-    slopeToWorldInto(hook.tipSlope.u, hook.tipSlope.v, normalOffset, this.tmpPosA);
+    if (this.isPbrStyle) {
+      // PBR claw root is at the top swivel eye (y=0) with jaws extending down ~0.26m to the grip center
+      const clawRootLen = Math.max(0.04, hook.length - 0.26);
+      slopeToWorldInto(
+        Math.sin(hook.angleRad) * clawRootLen,
+        Math.cos(hook.angleRad) * clawRootLen,
+        normalOffset,
+        this.tmpPosA,
+      );
+    } else {
+      slopeToWorldInto(hook.tipSlope.u, hook.tipSlope.v, normalOffset, this.tmpPosA);
+    }
 
     // Subtle tight-cable micro-vibration when winching heavy boulders or giant gold
     if (isHeavyHaul) {
@@ -542,8 +630,10 @@ export class SceneController {
     this.currentClawOpen += (targetOpen - this.currentClawOpen) * Math.min(1, dt * 18);
     this.hookClawRig.setOpenAmount(this.currentClawOpen);
 
-    // Cable endpoint stops cleanly at the claw collar (slightly up-cable from tip)
-    const collarLen = Math.max(0.05, hook.length - 0.12);
+    // Cable endpoint stops cleanly at the claw collar / swivel eye
+    const collarLen = this.isPbrStyle
+      ? Math.max(0.05, hook.length - 0.245)
+      : Math.max(0.05, hook.length - 0.12);
     slopeToWorldInto(
       Math.sin(hook.angleRad) * collarLen,
       Math.cos(hook.angleRad) * collarLen,
@@ -602,12 +692,17 @@ export class SceneController {
     const pose = input.leftHand.pose;
     if (pose.tracked) {
       this.lanternRig.root.position.set(pose.position.x, pose.position.y, pose.position.z);
-      this.lanternRig.root.quaternion.set(
-        pose.orientation.x,
-        pose.orientation.y,
-        pose.orientation.z,
-        pose.orientation.w,
-      );
+      if (this.isPbrStyle && !isXR) {
+        // Keep desktop PBR hanging kerosene lantern upright with a natural wrist sway
+        this.lanternRig.root.rotation.set(0.06, 0.22, -pose.position.x * 0.12);
+      } else {
+        this.lanternRig.root.quaternion.set(
+          pose.orientation.x,
+          pose.orientation.y,
+          pose.orientation.z,
+          pose.orientation.w,
+        );
+      }
     } else {
       this.lanternRig.root.position.set(-0.42, 1.18, FRONT_RAIL_Z + 0.04);
       this.lanternRig.root.quaternion.identity();
@@ -618,15 +713,17 @@ export class SceneController {
       1.0 +
       Math.sin(this.elapsedSec * 15.7) * 0.055 +
       Math.sin(this.elapsedSec * 27.3) * 0.035;
-    this.lanternRig.setIntensity(flicker);
+    this.lanternRig.setIntensity(this.isPbrStyle ? flicker * 0.88 : flicker);
 
     // Subtle lantern/throw focus ring on 60° wall
+    let hasWallAim = false;
     if (!isXR) {
       const pt = this.desktopInput.getAimWorldPoint();
       this.tmpAimPos.x = pt.x;
       this.tmpAimPos.y = pt.y;
       this.tmpAimPos.z = pt.z;
       this.vfx.updateAimIndicator(true, this.tmpAimPos);
+      hasWallAim = true;
     } else if (pose.tracked) {
       this.tmpRay.origin.set(pose.position.x, pose.position.y, pose.position.z);
       this.tmpRay.direction.set(pose.forward.x, pose.forward.y, pose.forward.z).normalize();
@@ -636,11 +733,26 @@ export class SceneController {
         this.tmpAimPos.y = this.tmpHitVec.y;
         this.tmpAimPos.z = this.tmpHitVec.z;
         this.vfx.updateAimIndicator(true, this.tmpAimPos);
+        hasWallAim = true;
       } else {
         this.vfx.updateAimIndicator(false, this.tmpAimPos);
       }
     } else {
       this.vfx.updateAimIndicator(false, this.tmpAimPos);
+    }
+
+    // Sync warm amber wall-raking bounce light in PBR mode so lantern sweeps illuminate gold/diamonds
+    if (this.pbrLanternWallRake) {
+      if (hasWallAim) {
+        this.pbrLanternWallRake.position.set(
+          this.tmpAimPos.x + SLOPE_NORMAL.x * 0.92,
+          this.tmpAimPos.y + SLOPE_NORMAL.y * 0.92,
+          this.tmpAimPos.z + SLOPE_NORMAL.z * 0.92,
+        );
+        this.pbrLanternWallRake.intensity = 5.4 * flicker;
+      } else {
+        this.pbrLanternWallRake.intensity = 2.4 * flicker;
+      }
     }
   }
 
@@ -650,6 +762,18 @@ export class SceneController {
       const hadPrevious = this.lastPassthroughState !== null;
       this.lastPassthroughState = passthrough;
       this.envRig.setPassthroughMode(passthrough);
+      if (this.isPbrStyle) {
+        this.scene.fog = passthrough ? null : this.pbrCavernFog;
+        if (this.pbrHemiLight) {
+          this.pbrHemiLight.intensity = passthrough ? 0.85 : 0.62;
+        }
+        if (this.pbrRimLight) {
+          this.pbrRimLight.intensity = passthrough ? 1.05 : 0.92;
+        }
+        if (this.pbrGantryBounce) {
+          this.pbrGantryBounce.intensity = passthrough ? 3.8 : 4.4;
+        }
+      }
       if (hadPrevious && !isXR) {
         this.onStatusMessage?.(passthrough ? 'MR Preview ON (M)' : 'VR Cavern ON (M)');
       }
@@ -705,6 +829,10 @@ export class SceneController {
     this.desktopInput.dispose();
     this.xrManager.dispose();
     this.vfx.dispose();
+    for (let i = 0; i < this.ownedLights.length; i++) {
+      this.ownedLights[i].dispose();
+    }
+    this.ownedLights.length = 0;
     this.factory.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentElement === this.container) {

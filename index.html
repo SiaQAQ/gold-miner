@@ -98,6 +98,17 @@
         border-color: #7ef3ff;
       }
 
+      .xr-btn.art {
+        border-color: rgba(196, 174, 255, 0.42);
+        background: rgba(132, 108, 198, 0.18);
+        color: #dfd0ff;
+      }
+
+      .xr-btn.art:hover {
+        background: rgba(196, 174, 255, 0.28);
+        border-color: #d6c2ff;
+      }
+
       .key-hints {
         display: flex;
         align-items: center;
@@ -156,6 +167,9 @@
     <nav class="top-bar" id="top-bar" aria-label="WebXR Entry">
       <button type="button" class="xr-btn" id="btn-enter-vr">Enter VR</button>
       <button type="button" class="xr-btn mr" id="btn-enter-mr">Enter MR</button>
+      <button type="button" class="xr-btn art" id="btn-toggle-art" title="Switch PBR / Greybox">
+        Art: Greybox
+      </button>
       <div class="key-hints" aria-label="Desktop Controls">
         <span><kbd>LMB</kbd>/<kbd>Space</kbd> ⚓</span>
         <span><kbd>RMB</kbd>/<kbd>E</kbd> 🧨</span>

@@ -613,12 +613,12 @@ export class PbrAssetFactory implements IAssetFactory {
   }
 
   public createMineEnvironment(renderer?: THREE.WebGLRenderer): MineEnvironmentRig {
-    if (renderer) {
-      this.getCavernEnvMap(renderer);
-    }
-
     const root = new THREE.Group();
     root.name = 'MineEnvironmentRig';
+
+    if (renderer) {
+      root.userData.envMap = this.getCavernEnvMap(renderer);
+    }
 
     // Always-visible playable pit group (60° stepped mine wall + winch gantry at PIVOT_POS)
     const playablePitGroup = new THREE.Group();

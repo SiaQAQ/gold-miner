@@ -1,4 +1,5 @@
-import type { IAssetFactory } from './types';
+import type { AssetFactoryStyle, IAssetFactory } from './types';
+import { PbrAssetFactory } from './art';
 import { GreyboxAssetFactory, SceneController, type DebugInspectionAPI } from './scene';
 import { detectWebXRSupport } from './xr';
 
@@ -8,7 +9,21 @@ declare global {
   }
 }
 
+// Default to 'greybox' (DC = 80 <= 80); Stage 1 PBR measures ~89 DC prior to Phase 2B InstancedMesh batching
+const DEFAULT_ART_STYLE: AssetFactoryStyle = 'greybox';
+
 let toastTimer: number | undefined;
+
+function resolveArtStyle(search: string): AssetFactoryStyle {
+  const param = new URLSearchParams(search).get('art')?.trim().toLowerCase();
+  if (param === 'pbr') {
+    return 'pbr';
+  }
+  if (param === 'greybox') {
+    return 'greybox';
+  }
+  return DEFAULT_ART_STYLE;
+}
 
 function showToast(message: string): void {
   const el = document.getElementById('xr-toast');
@@ -34,9 +49,16 @@ function bootstrap(): void {
   const topBar = document.getElementById('top-bar');
   const btnVR = document.getElementById('btn-enter-vr') as HTMLButtonElement | null;
   const btnMR = document.getElementById('btn-enter-mr') as HTMLButtonElement | null;
+  const btnArt = document.getElementById('btn-toggle-art') as HTMLButtonElement | null;
 
-  // Single-line IAssetFactory injection point (Phase 2B swaps GreyboxAssetFactory -> PbrAssetFactory)
-  const factory: IAssetFactory = new GreyboxAssetFactory();
+  const artStyle = resolveArtStyle(window.location.search);
+  if (btnArt) {
+    btnArt.textContent = artStyle === 'pbr' ? 'Art: PBR' : 'Art: Greybox';
+  }
+
+  // Single-line IAssetFactory injection point switching between PbrAssetFactory and GreyboxAssetFactory
+  const factory: IAssetFactory =
+    artStyle === 'pbr' ? new PbrAssetFactory() : new GreyboxAssetFactory();
 
   let controller: SceneController;
   try {
@@ -88,6 +110,13 @@ function bootstrap(): void {
     const next = !controller.engine.getSnapshot().passthroughMode;
     controller.engine.setPassthroughMode(next);
     showToast(next ? 'MR Preview ON (M)' : 'VR Cavern ON (M)');
+  });
+
+  btnArt?.addEventListener('click', () => {
+    const nextStyle: AssetFactoryStyle = artStyle === 'pbr' ? 'greybox' : 'pbr';
+    const nextUrl = new URL(window.location.href);
+    nextUrl.searchParams.set('art', nextStyle);
+    window.location.assign(nextUrl.toString());
   });
 }
 
