@@ -39,8 +39,8 @@ function buildSlopeReferenceRig(): THREE.Group {
   railMesh.position.set(0, 0.95, FRONT_RAIL_Z);
   rig.add(railMesh);
 
-  // 3. Pivot anchor sphere at PIVOT_POS (0, 1.15, -0.85)
-  const pivotGeo = new THREE.SphereGeometry(0.06, 16, 12);
+  // 3. Pivot anchor sphere at PIVOT_POS (0, 1.4, -4.6)
+  const pivotGeo = new THREE.SphereGeometry(0.08, 16, 12);
   const pivotMat = new THREE.MeshStandardMaterial({
     color: 0xc8932e,
     roughness: 0.3,
@@ -50,7 +50,7 @@ function buildSlopeReferenceRig(): THREE.Group {
   pivotMesh.position.set(PIVOT_POS.x, PIVOT_POS.y, PIVOT_POS.z);
   rig.add(pivotMesh);
 
-  // 4. Basis vectors {R, D, N} at PIVOT_POS
+  // 4. Basis vectors {R, D, N} at PIVOT_POS (D × R = N, +N faces upward toward player)
   const pivotVec = new THREE.Vector3(PIVOT_POS.x, PIVOT_POS.y, PIVOT_POS.z);
   rig.add(
     new THREE.ArrowHelper(
@@ -64,7 +64,7 @@ function buildSlopeReferenceRig(): THREE.Group {
     new THREE.ArrowHelper(
       new THREE.Vector3(SLOPE_DOWN.x, SLOPE_DOWN.y, SLOPE_DOWN.z),
       pivotVec,
-      1.15,
+      1.0,
       0x67b36b,
     ),
   );
@@ -77,7 +77,7 @@ function buildSlopeReferenceRig(): THREE.Group {
     ),
   );
 
-  // 5. 40° mine-face work area plane (u in [-4.2, 4.2], v in [1.2, 8.5])
+  // 5. 60° player-facing open-pit mine-wall work area (u in [-2.8, 2.8], v in [0.6, 4.0])
   const c00 = slopeToWorld(WORK_AREA.uMin, WORK_AREA.vMin, 0);
   const c10 = slopeToWorld(WORK_AREA.uMax, WORK_AREA.vMin, 0);
   const c11 = slopeToWorld(WORK_AREA.uMax, WORK_AREA.vMax, 0);
@@ -105,7 +105,7 @@ function buildSlopeReferenceRig(): THREE.Group {
   });
   rig.add(new THREE.Mesh(planeGeo, planeMat));
 
-  // 6. Metric grid lines along u and v inside WORK_AREA
+  // 6. Metric grid lines along u and v inside WORK_AREA (offset slightly along +N toward player)
   const lineCoords: number[] = [];
   const uSteps = 8;
   const vSteps = 7;
@@ -158,7 +158,7 @@ function mountPhase0Scene(container: HTMLElement): void {
     0.05,
     80,
   );
-  // Reference standing eye position looking down into the center of the 40° work area
+  // Reference standing eye position (0, 1.6, 0) looking down (~32.4°) at the center of the 60° mine wall
   camera.position.set(0, PLAYER_EYE_HEIGHT, 0);
   const target = slopeToWorld(0, (WORK_AREA.vMin + WORK_AREA.vMax) * 0.5, 0);
   camera.lookAt(target.x, target.y, target.z);

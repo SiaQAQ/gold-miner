@@ -25,7 +25,7 @@ export const ALL_ORE_TYPES: readonly OreType[] = Object.freeze([
   'mystery_bag',
 ]);
 
-/** Pure simulation representation of an entity embedded in the 40° mine face. */
+/** Pure simulation representation of an entity embedded in the 60° mine wall. */
 export interface OreEntity {
   readonly id: string;
   readonly type: OreType;
@@ -119,7 +119,7 @@ export interface LevelConfig {
   readonly durationSec: number;
   /** Seed used to generate ore layout reproducibly. */
   readonly seed: number;
-  /** Initial set of entities spawned on the 40° mine slope. */
+  /** Initial set of entities spawned on the 60° player-facing mine wall. */
   readonly ores: readonly OreEntity[];
 }
 

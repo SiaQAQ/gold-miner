@@ -117,7 +117,7 @@ export interface IAssetFactory {
   /** Creates the interactive brass bell rung to advance to the next underground floor. */
   createBrassBell(): BrassBellRig;
 
-  /** Creates the surrounding cavern & 40° mine slope backdrop (optional PMREM via renderer). */
+  /** Creates the surrounding cavern & 60° player-facing mine-wall backdrop (optional PMREM via renderer). */
   createMineEnvironment(renderer?: THREE.WebGLRenderer): MineEnvironmentRig;
 
   /** Releases all shared geometries, materials, and procedural textures owned by this factory. */

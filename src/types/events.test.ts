@@ -13,7 +13,7 @@ describe('TypedEventBus (src/types/events.ts)', () => {
     const fireEvent: GameEvent = {
       type: 'hook_fire',
       angleRad: 0.25,
-      worldPos: { x: 0, y: 1.15, z: -0.85 },
+      worldPos: { x: 0, y: 1.4, z: -4.6 },
     };
     bus.emit(fireEvent);
 

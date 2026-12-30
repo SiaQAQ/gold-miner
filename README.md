@@ -1,6 +1,6 @@
 # gold-miner
 
-VR Gold Miner for Meta Quest 3S (**WebXR + Three.js + TypeScript**) — classic auto-swinging pendulum grapple on a 40° forward-tilted mine face with gritty painterly PBR aesthetics.
+VR Gold Miner for Meta Quest 3S (**WebXR + Three.js + TypeScript**) — classic auto-swinging pendulum grapple on a 60° player-facing open-pit mine wall with gritty painterly PBR aesthetics.
 
 ## Live Preview (GitHub Pages)
 - Main Entry: `https://siaqaq.github.io/gold-miner/`

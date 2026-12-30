@@ -33,12 +33,12 @@ Parallel feature conversations MUST respect folder ownership to avoid merge conf
   - Standing reference eye height: `PLAYER_EYE_HEIGHT = 1.6m` (at `x = 0, z = 0`)
   - Wooden platform deck: `DECK_Y = 0m`
   - Front safety guardrail: `FRONT_RAIL_Z = -0.55m`
-  - Pendulum pivot: `PIVOT_POS = (0, 1.15, -0.85)`
-- **Scheme A 40° Slope Orthonormal Basis `{R, D, N}`** (`R × D = N`):
+  - Pendulum pivot: `PIVOT_POS = (0, 1.4, -4.6)`
+- **60° Player-Facing Open-Pit Mine Wall Orthonormal Basis `{R, D, N}`** (`D × R = N`, `+normalOffset` protrudes toward player):
   - `R = (1, 0, 0)`
-  - `D = (0, -sin(40°), -cos(40°))`
-  - `N = (0, cos(40°), -sin(40°))`
-- **Playable Work Area (`WORK_AREA`)**: `u ∈ [-4.2, 4.2]`, `v ∈ [1.2, 8.5]`.
+  - `D = (0, -sin(60°), +cos(60°))`
+  - `N = (0, +cos(60°), +sin(60°))`
+- **Playable Work Area (`WORK_AREA`)**: `u ∈ [-2.8, 2.8]`, `v ∈ [0.6, 4.0]` (eye distance `~4.08m`, center pitch `~32.4°`, vertical span `~45.1°`, sight-to-normal angle `~2.4°`).
 - **Pure Transforms**:
   - `slopeToWorld(u, v, normalOffset = 0)` / zero-GC `slopeToWorldInto(u, v, normalOffset, out)`
   - `worldToSlope(pos)` (exact inverse)

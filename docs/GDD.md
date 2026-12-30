@@ -2,7 +2,7 @@
 
 ## 1. Core Pillar & Target Platform
 - **Platform**: Meta Quest 3S via WebXR (Three.js + TypeScript), with desktop browser simulator for dev/testing.
-- **Core Concept**: First-person 3D VR *Gold Miner* combining **classic auto-swinging pendulum grapple physics** with **Scheme A (40° forward-tilted single mine face embedded inside a deep 3D mine pit)**.
+- **Core Concept**: First-person 3D VR *Gold Miner* combining **classic auto-swinging pendulum grapple physics** with **Scheme A (60° player-facing open-pit stepped mine wall embedded inside a deep 3D mine pit)**.
 - **Design Invariants**:
   - **Zero text tutorials** — pure physical & visual intuition from second 1.
   - **Zero puzzles** — immediate aim-timing, risk-reward, and weight-vs-time tension.

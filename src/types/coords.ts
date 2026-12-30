@@ -1,5 +1,5 @@
 /**
- * Scheme A: 40-degree forward-tilted single mine-face coordinate system.
+ * Scheme A (v0.1 Hotfix): 60-degree player-facing open-pit stepped mine-face coordinate system.
  *
  * Units & handedness:
  * - 1 unit = 1 meter
@@ -9,12 +9,14 @@
  * - Standing player reference eye height: y = 1.6m (at x = 0, z = 0)
  * - Wooden platform deck: y = 0m
  * - Front safety guardrail: z = -0.55m
- * - Grapple pendulum pivot: PIVOT_POS = (0, 1.15, -0.85)
+ * - Grapple pendulum pivot: PIVOT_POS = (0, 1.4, -4.6)
  *
  * Orthonormal slope basis {R, D, N}:
- * - R = (1, 0, 0)                          (right along mine face)
- * - D = (0, -sin(40°), -cos(40°))          (down-slope into the pit)
- * - N = (0, cos(40°), -sin(40°))           (surface normal; R × D = N)
+ * - R = (1, 0, 0)                          (right along mine wall)
+ * - D = (0, -sin(60°), +cos(60°))          (down-slope along wall, tapering toward pit below feet)
+ * - N = (0, +cos(60°), +sin(60°))          (surface normal facing upward toward player; D × R = N)
+ *
+ * Positive `normalOffset` protrudes outward from the rock face toward the player.
  */
 
 export interface Vec3 {
@@ -32,9 +34,9 @@ export interface MutableVec3 {
 export interface SlopeCoord {
   /** Lateral coordinate along R (+right / -left), in meters. */
   readonly u: number;
-  /** Down-slope distance along D (+into the mine pit), in meters. */
+  /** Down-slope distance along D (+down along the 60° mine wall), in meters. */
   readonly v: number;
-  /** Signed offset along surface normal N, in meters. */
+  /** Signed offset along surface normal N (+protruding toward player), in meters. */
   readonly n: number;
 }
 
@@ -64,41 +66,41 @@ export const FRONT_RAIL_Z = -0.55;
 /** World-space origin of the grapple pendulum pivot (in meters). */
 export const PIVOT_POS: Vec3 = Object.freeze({
   x: 0,
-  y: 1.15,
-  z: -0.85,
+  y: 1.4,
+  z: -4.6,
 });
 
-/** Down-slope inclination angle in degrees (Scheme A locked contract). */
-export const SLOPE_ANGLE_DEG = 40;
+/** Mine-wall inclination angle from horizontal in degrees (60° player-facing). */
+export const SLOPE_ANGLE_DEG = 60;
 
-/** Down-slope inclination angle in radians. */
+/** Mine-wall inclination angle from horizontal in radians. */
 export const SLOPE_ANGLE_RAD = (SLOPE_ANGLE_DEG * Math.PI) / 180;
 
-const SIN_40 = Math.sin(SLOPE_ANGLE_RAD);
-const COS_40 = Math.cos(SLOPE_ANGLE_RAD);
+const SIN_60 = Math.sin(SLOPE_ANGLE_RAD);
+const COS_60 = Math.cos(SLOPE_ANGLE_RAD);
 
-/** Right basis vector on the 40° mine slope: R = (1, 0, 0). */
+/** Right basis vector on the 60° mine wall: R = (1, 0, 0). */
 export const SLOPE_RIGHT: Vec3 = Object.freeze({
   x: 1,
   y: 0,
   z: 0,
 });
 
-/** Down-slope basis vector on the 40° mine slope: D = (0, -sin(40°), -cos(40°)). */
+/** Down-slope basis vector on the 60° mine wall: D = (0, -sin(60°), +cos(60°)). */
 export const SLOPE_DOWN: Vec3 = Object.freeze({
   x: 0,
-  y: -SIN_40,
-  z: -COS_40,
+  y: -SIN_60,
+  z: COS_60,
 });
 
-/** Surface normal basis vector on the 40° mine slope: N = (0, cos(40°), -sin(40°)). */
+/** Player-facing surface normal of the 60° mine wall: N = (0, +cos(60°), +sin(60°)) (D × R = N). */
 export const SLOPE_NORMAL: Vec3 = Object.freeze({
   x: 0,
-  y: COS_40,
-  z: -SIN_40,
+  y: COS_60,
+  z: SIN_60,
 });
 
-/** Orthonormal basis tuple {R, D, N} of the 40° mine slope plane. */
+/** Orthonormal basis tuple {R, D, N} of the 60° player-facing mine wall. */
 export const SLOPE_BASIS = Object.freeze({
   R: SLOPE_RIGHT,
   D: SLOPE_DOWN,
@@ -106,14 +108,15 @@ export const SLOPE_BASIS = Object.freeze({
 });
 
 /**
- * Default playable work area on the mine slope (meters).
- * Keeps the player's viewing pitch within the comfortable 35°–40° downward band.
+ * Default playable work area on the 60° mine wall (meters).
+ * Delivers ~32.4° center downward viewing pitch, ~45.1° vertical visual span,
+ * and < 3° sight-to-normal angle from standing eye height (0, 1.6, 0).
  */
 export const WORK_AREA: WorkAreaBounds = Object.freeze({
-  uMin: -4.2,
-  uMax: 4.2,
-  vMin: 1.2,
-  vMax: 8.5,
+  uMin: -2.8,
+  uMax: 2.8,
+  vMin: 0.6,
+  vMax: 4.0,
 });
 
 /**
