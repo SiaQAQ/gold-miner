@@ -6,6 +6,32 @@
  */
 export type { IHapticActuator, IInputFrame } from '../types';
 
+export {
+  asReadonlyInputFrame,
+  createMutableInputFrame,
+  updateTriggerState,
+  type MutableHandInputState,
+  type MutableHandPose,
+  type MutableInputFrame,
+  type MutableQuat,
+  type MutableTriggerState,
+} from './inputFrame';
+
+export {
+  NoopHapticActuator,
+  WebXRHapticActuator,
+  bindCoreHaptics,
+} from './haptics';
+
+export { DesktopInputController } from './desktopInput';
+
+export {
+  WebXRSessionManager,
+  type ActiveXRMode,
+  type WebXRSessionCallbacks,
+  type WebXRStatusEvent,
+} from './webxrManager';
+
 export interface WebXRSupportStatus {
   readonly hasNavigatorXR: boolean;
   readonly immersiveVR: boolean;
@@ -13,7 +39,7 @@ export interface WebXRSupportStatus {
 }
 
 /**
- * Lightweight Phase 0 capability probe for WebXR VR and MR passthrough availability.
+ * Lightweight capability probe for WebXR VR and MR passthrough availability.
  * Safe to invoke on desktop browsers without WebXR or insecure contexts.
  */
 export async function detectWebXRSupport(): Promise<WebXRSupportStatus> {

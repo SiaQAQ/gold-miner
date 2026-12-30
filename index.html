@@ -8,7 +8,7 @@
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b2028'/%3E%3Cpolygon points='16,4 27,13 23,27 9,27 5,13' fill='%23c8932e'/%3E%3C/svg%3E"
     />
-    <title>Gold Miner VR — Phase 0 Scaffold</title>
+    <title>Gold Miner VR</title>
     <style>
       *,
       *::before,
@@ -24,8 +24,9 @@
         height: 100%;
         overflow: hidden;
         background: #1b2028;
-        color: #e6dfd5;
+        color: #f0ebe3;
         font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        user-select: none;
       }
 
       #app {
@@ -38,102 +39,132 @@
         display: block;
         width: 100%;
         height: 100%;
+        cursor: crosshair;
       }
 
-      .hud {
+      .top-bar {
         position: fixed;
-        top: 16px;
-        left: 16px;
-        z-index: 10;
-        max-width: 360px;
-        padding: 14px 16px;
-        border: 1px solid rgba(255, 174, 82, 0.28);
-        border-radius: 10px;
-        background: rgba(18, 22, 29, 0.84);
-        backdrop-filter: blur(8px);
-        font-size: 13px;
-        line-height: 1.5;
-      }
-
-      .hud h1 {
-        margin: 0 0 6px;
-        font-size: 15px;
-        letter-spacing: 0.04em;
-        color: #ffae52;
-      }
-
-      .hud .meta {
-        margin: 0 0 10px;
-        color: #b4becb;
-        font-size: 12px;
-      }
-
-      .hud .row {
+        top: 12px;
+        right: 14px;
+        z-index: 20;
         display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 3px 0;
-        border-top: 1px solid rgba(255, 255, 255, 0.06);
-      }
-
-      .hud .label {
-        color: #95a2b3;
-      }
-
-      .hud .value {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        color: #f0ebe3;
-      }
-
-      .hud .links {
-        margin-top: 10px;
-        padding-top: 8px;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-        display: flex;
-        gap: 10px;
         align-items: center;
+        gap: 8px;
+        padding: 5px 10px;
+        border: 1px solid rgba(255, 174, 82, 0.28);
+        border-radius: 999px;
+        background: rgba(18, 22, 29, 0.78);
+        backdrop-filter: blur(8px);
+        transition: opacity 0.2s ease;
       }
 
-      .hud a {
-        color: #ffae52;
-        text-decoration: none;
-        font-weight: 600;
+      .top-bar.hidden {
+        opacity: 0;
+        pointer-events: none;
       }
 
-      .hud a:hover {
-        text-decoration: underline;
+      .xr-btn {
+        appearance: none;
+        border: 1px solid rgba(255, 174, 82, 0.48);
+        border-radius: 999px;
+        background: rgba(200, 147, 46, 0.18);
+        color: #ffcf82;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        padding: 6px 14px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      }
+
+      .xr-btn:hover {
+        background: rgba(255, 174, 82, 0.3);
+        border-color: #ffae52;
+      }
+
+      .xr-btn:active {
+        transform: scale(0.97);
+      }
+
+      .xr-btn.mr {
+        border-color: rgba(126, 243, 255, 0.42);
+        background: rgba(72, 180, 198, 0.16);
+        color: #9bf4ff;
+      }
+
+      .xr-btn.mr:hover {
+        background: rgba(126, 243, 255, 0.26);
+        border-color: #7ef3ff;
+      }
+
+      .key-hints {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 6px 0 4px;
+        margin-left: 2px;
+        border-left: 1px solid rgba(255, 255, 255, 0.14);
+        font-size: 11px;
+        color: #c2cbd6;
+        white-space: nowrap;
+      }
+
+      .key-hints kbd {
+        display: inline-block;
+        padding: 1px 5px;
+        border-radius: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.08);
+        color: #f5efe6;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      .toast {
+        position: fixed;
+        top: 62px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 20;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 174, 82, 0.35);
+        background: rgba(18, 22, 29, 0.86);
+        color: #ffd79a;
+        font-size: 12px;
+        letter-spacing: 0.02em;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+      }
+
+      .toast.visible {
+        opacity: 1;
+      }
+
+      @media (pointer: coarse) {
+        .key-hints {
+          display: none;
+        }
       }
     </style>
   </head>
   <body>
     <div id="app"></div>
-    <aside class="hud" aria-label="Phase 0 Status">
-      <h1>GOLD MINER VR · PHASE 0</h1>
-      <p class="meta">60° Player-Facing Mine Wall Reference Rig (1 unit = 1 m)</p>
-      <div class="row">
-        <span class="label">Pivot</span>
-        <span class="value" id="hud-pivot">(0, 1.4, -4.6)</span>
+    <nav class="top-bar" id="top-bar" aria-label="WebXR Entry">
+      <button type="button" class="xr-btn" id="btn-enter-vr">Enter VR</button>
+      <button type="button" class="xr-btn mr" id="btn-enter-mr">Enter MR</button>
+      <div class="key-hints" aria-label="Desktop Controls">
+        <span><kbd>LMB</kbd>/<kbd>Space</kbd> ⚓</span>
+        <span><kbd>RMB</kbd>/<kbd>E</kbd> 🧨</span>
+        <span><kbd>Mouse</kbd> 🏮</span>
+        <span><kbd>M</kbd> MR</span>
+        <span><kbd>R</kbd> ↻</span>
       </div>
-      <div class="row">
-        <span class="label">Work Area</span>
-        <span class="value" id="hud-bounds">u[-2.8, 2.8] v[0.6, 4.0]</span>
-      </div>
-      <div class="row">
-        <span class="label">WebXR VR</span>
-        <span class="value" id="hud-xr-vr">Checking…</span>
-      </div>
-      <div class="row">
-        <span class="label">WebXR MR</span>
-        <span class="value" id="hud-xr-mr">Checking…</span>
-      </div>
-      <div class="row">
-        <span class="label">Renderer</span>
-        <span class="value" id="hud-renderer">Initializing…</span>
-      </div>
-      <div class="links">
-        <a href="./lookdev.html">Look-Dev Studio →</a>
-      </div>
-    </aside>
+    </nav>
+    <div class="toast" id="xr-toast" role="status" aria-live="polite"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
