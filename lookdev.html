@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b2028'/%3E%3Cpolygon points='16,4 27,13 23,27 9,27 5,13' fill='%23ffae52'/%3E%3C/svg%3E"
+    />
+    <title>Gold Miner VR — Look-Dev Studio (Phase 0 Scaffold)</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #1b2028;
+        color: #e6dfd5;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      }
+
+      #lookdev-app {
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .hud {
+        position: fixed;
+        top: 16px;
+        left: 16px;
+        z-index: 10;
+        max-width: 360px;
+        padding: 14px 16px;
+        border: 1px solid rgba(255, 174, 82, 0.28);
+        border-radius: 10px;
+        background: rgba(18, 22, 29, 0.84);
+        backdrop-filter: blur(8px);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .hud h1 {
+        margin: 0 0 6px;
+        font-size: 15px;
+        letter-spacing: 0.04em;
+        color: #ffae52;
+      }
+
+      .hud p {
+        margin: 0 0 10px;
+        color: #b4becb;
+        font-size: 12px;
+      }
+
+      .hud .status {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12px;
+        color: #f0ebe3;
+        padding: 6px 8px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.05);
+      }
+
+      .hud .links {
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .hud a {
+        color: #ffae52;
+        text-decoration: none;
+        font-weight: 600;
+      }
+
+      .hud a:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="lookdev-app"></div>
+    <aside class="hud" aria-label="Look-Dev Status">
+      <h1>LOOK-DEV STUDIO · PHASE 0</h1>
+      <p>
+        Dedicated standalone harness for Phase 1A / 2A painterly PBR assets (BG3 Underdark /
+        Grymforge target).
+      </p>
+      <div class="status" id="lookdev-status">Initializing studio stage…</div>
+      <div class="links">
+        <a href="./index.html">← Back to Main Entry</a>
+      </div>
+    </aside>
+    <script type="module" src="/src/lookdev.ts"></script>
+  </body>
+</html>

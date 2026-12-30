@@ -1,0 +1,25 @@
+{
+  "name": "gold-miner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "VR Gold Miner for Meta Quest 3S (WebXR + Three.js + TypeScript)",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "three": "^0.175.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/three": "^0.175.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.5",
+    "vitest": "^3.1.1"
+  }
+}
