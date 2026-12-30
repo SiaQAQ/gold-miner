@@ -14,3 +14,21 @@ export type {
   OreType,
   ShopItemId,
 } from '../types';
+
+export {
+  EXPLOSION_CONSTANTS,
+  HOOK_CONSTANTS,
+  ORE_SPECS,
+  STAGE_CONSTANTS,
+  type OreSpec,
+} from './constants';
+
+export { createSeededRng, generatePlaytestLevel } from './levels';
+
+export {
+  GameEngine,
+  type GameEngineOptions,
+  type MysteryRewardInfo,
+  type SlidingDynamiteSnapshot,
+  type ThrownDynamiteSnapshot,
+} from './engine';

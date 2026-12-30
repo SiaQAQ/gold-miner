@@ -5,3 +5,11 @@
  * Hard rule: Consume `IAssetFactory` via dependency injection; never import concrete PBR internals directly.
  */
 export type { IAssetFactory, GameSnapshot } from '../types';
+
+export { GreyboxAssetFactory } from './GreyboxAssetFactory';
+export { VfxPool } from './vfxPool';
+export {
+  SceneController,
+  type DebugInspectionAPI,
+  type SceneControllerOptions,
+} from './SceneController';
